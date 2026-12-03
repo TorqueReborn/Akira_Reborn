@@ -39,78 +39,81 @@ private data class AnimeQueryPreset(
 
 private val animeQueryPresets = listOf(
     AnimeQueryPreset(
-        label = "Anime catalog · Works",
+        label = "Anime catalog · shows",
         document = """
-            query Works(${'$'}search: WorkSearch, ${'$'}page: Int, ${'$'}size: Int) {
-              works(search: ${'$'}search, page: ${'$'}page, size: ${'$'}size) {
+            query Shows($search: SearchInput, $limit: Int, $page: Int) {
+              shows(search: $search, limit: $limit, page: $page) {
+                pageInfo {
+                  total
+                }
                 edges {
                   _id
                   name
                   englishName
                   nativeName
-                  slug
-                  mediaType
                   thumbnail
+                  airedStart
                   isAdult
-                  releaseYear
-                  genres
-                  tags
-                }
-                pageInfo {
-                  total
-                  hasNextPage
-                  nextPage
-                  limit
+                  adultAssetsHidden
+                  availableEpisodes
                 }
               }
             }
         """.trimIndent(),
         defaultVariables = """{
   "search": {},
-  "page": 1,
-  "size": 20
+  "limit": 20,
+  "page": 1
 }""",
-        description = "Catalog listing. WorkSearch filters are supplied through the variables editor."
+        description = "Anime catalog. The shows field is anime-specific; pagination uses limit and page."
     ),
     AnimeQueryPreset(
-        label = "Anime details · Work",
+        label = "Anime details · show",
         document = """
-            query Work(${'$'}_id: String!, ${'$'}allowAdult: Boolean, ${'$'}denyEcchi: Boolean) {
-              work(_id: ${'$'}_id, allowAdult: ${'$'}allowAdult, denyEcchi: ${'$'}denyEcchi) {
+            query Show($_id: String!, $search: SearchInput) {
+              show(_id: $_id, search: $search) {
                 _id
                 name
                 englishName
                 nativeName
-                slug
-                mediaType
                 description
                 thumbnail
                 thumbnails
-                releaseYear
                 genres
-                tags
-                catalogFormats
+                status
+                altNames
+                averageScore
+                malId
+                aniListId
+                rating
+                broadcastInterval
+                banner
+                airedStart
+                airedEnd
+                studios
+                countryOfOrigin
                 franchiseKey
-                franchiseName
-                showId
-                mangaId
-                characterCount
-                playlistCount
+                availableEpisodes
+                availableEpisodesDetail
+                prevideos
+                nameOnlyString
+                isAdult
+                adultAssetsHidden
+                tags
               }
             }
         """.trimIndent(),
         defaultVariables = """{
   "_id": "",
-  "allowAdult": false,
-  "denyEcchi": true
+  "search": {}
 }""",
-        description = "Fetch a work by its Mkissa _id. Replace the empty _id before running."
+        description = "Fetch an anime by its Mkissa show _id. Replace the empty _id before running."
     ),
     AnimeQueryPreset(
         label = "Airing schedule",
         document = """
-            query AiringSchedule(${'$'}weekOffset: Int) {
-              airingSchedule(weekOffset: ${'$'}weekOffset) {
+            query AiringSchedule($weekOffset: Int) {
+              airingSchedule(weekOffset: $weekOffset) {
                 fetchedAt
                 weekStartUnix
                 weekEndUnix
