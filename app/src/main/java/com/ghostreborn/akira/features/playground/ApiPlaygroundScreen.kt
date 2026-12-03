@@ -66,56 +66,53 @@ private val registeredApis = listOf(
 fun ApiPlaygroundScreen(modifier: Modifier = Modifier) {
     var activeApiId by remember { mutableStateOf<String?>(null) }
 
-    Column(
+    LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = "API Playground",
-            style = MaterialTheme.typography.headlineSmall
-        )
-        Spacer(modifier = Modifier.height(12.dp))
+        item {
+            Text(
+                text = "API Playground",
+                style = MaterialTheme.typography.headlineSmall
+            )
+        }
 
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            items(registeredApis, key = { it.id }) { api ->
-                val isExpanded = activeApiId == api.id
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = api.name,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Text(
-                            text = api.url,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = api.description,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
+        items(registeredApis, key = { it.id }) { api ->
+            val isExpanded = activeApiId == api.id
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = api.name,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = api.url,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = api.description,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = {
-                                    activeApiId = if (isExpanded) null else api.id
-                                }
-                            ) {
-                                Text(if (isExpanded) "Hide" else "Test")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                activeApiId = if (isExpanded) null else api.id
                             }
+                        ) {
+                            Text(if (isExpanded) "Hide" else "Test")
                         }
+                    }
 
-                        if (isExpanded) {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            when (api.id) {
-                                "anime_graphql" -> AnimeGraphQlTester()
-                                "cloudflare_turnstile" -> CloudflareTurnstileTester(api.url)
-                            }
+                    if (isExpanded) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        when (api.id) {
+                            "anime_graphql" -> AnimeGraphQlTester()
+                            "cloudflare_turnstile" -> CloudflareTurnstileTester(api.url)
                         }
                     }
                 }

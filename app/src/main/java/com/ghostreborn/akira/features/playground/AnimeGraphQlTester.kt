@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -43,8 +41,8 @@ private val animeQueryPresets = listOf(
     AnimeQueryPreset(
         label = "Anime catalog · Works",
         document = """
-            query Works($search: WorkSearch, $page: Int, $size: Int) {
-              works(search: $search, page: $page, size: $size) {
+            query Works(${'$'}search: WorkSearch, ${'$'}page: Int, ${'$'}size: Int) {
+              works(search: ${'$'}search, page: ${'$'}page, size: ${'$'}size) {
                 edges {
                   _id
                   name
@@ -77,8 +75,8 @@ private val animeQueryPresets = listOf(
     AnimeQueryPreset(
         label = "Anime details · Work",
         document = """
-            query Work($_id: String!, $allowAdult: Boolean, $denyEcchi: Boolean) {
-              work(_id: $_id, allowAdult: $allowAdult, denyEcchi: $denyEcchi) {
+            query Work(${'$'}_id: String!, ${'$'}allowAdult: Boolean, ${'$'}denyEcchi: Boolean) {
+              work(_id: ${'$'}_id, allowAdult: ${'$'}allowAdult, denyEcchi: ${'$'}denyEcchi) {
                 _id
                 name
                 englishName
@@ -111,8 +109,8 @@ private val animeQueryPresets = listOf(
     AnimeQueryPreset(
         label = "Airing schedule",
         document = """
-            query AiringSchedule($weekOffset: Int) {
-              airingSchedule(weekOffset: $weekOffset) {
+            query AiringSchedule(${'$'}weekOffset: Int) {
+              airingSchedule(weekOffset: ${'$'}weekOffset) {
                 fetchedAt
                 weekStartUnix
                 weekEndUnix
@@ -169,9 +167,7 @@ fun AnimeGraphQlTester(modifier: Modifier = Modifier) {
     val selected = animeQueryPresets[selectedIndex]
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text("Anime · Mkissa GraphQL", style = MaterialTheme.typography.titleMedium)
