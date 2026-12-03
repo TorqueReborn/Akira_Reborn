@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -41,8 +42,8 @@ private val animeQueryPresets = listOf(
     AnimeQueryPreset(
         label = "Anime catalog · shows",
         document = """
-            query Shows($search: SearchInput, $limit: Int, $page: Int) {
-              shows(search: $search, limit: $limit, page: $page) {
+            query Shows(${'$'}search: SearchInput, ${'$'}limit: Int, ${'$'}page: Int) {
+              shows(search: ${'$'}search, limit: ${'$'}limit, page: ${'$'}page) {
                 pageInfo {
                   total
                 }
@@ -70,8 +71,8 @@ private val animeQueryPresets = listOf(
     AnimeQueryPreset(
         label = "Anime details · show",
         document = """
-            query Show($_id: String!, $search: SearchInput) {
-              show(_id: $_id, search: $search) {
+            query Show(${'$'}_id: String!, ${'$'}search: SearchInput) {
+              show(_id: ${'$'}_id, search: ${'$'}search) {
                 _id
                 name
                 englishName
@@ -112,8 +113,8 @@ private val animeQueryPresets = listOf(
     AnimeQueryPreset(
         label = "Airing schedule",
         document = """
-            query AiringSchedule($weekOffset: Int) {
-              airingSchedule(weekOffset: $weekOffset) {
+            query AiringSchedule(${'$'}weekOffset: Int) {
+              airingSchedule(weekOffset: ${'$'}weekOffset) {
                 fetchedAt
                 weekStartUnix
                 weekEndUnix
@@ -160,43 +161,20 @@ private val animeQueryPresets = listOf(
 )
 
 @Composable
-fun AnimeGraphQlTester(modifier: Modifier = Modifier) {
-    var selectedIndex by remember { mutableStateOf(0) }
-    var variables by remember { mutableStateOf(animeQueryPresets[0].defaultVariables) }
-    var response by remember { mutableStateOf("Run a query to see the GraphQL response.") }
+fun AnimeGraphQlTester(
+    modifier: Modifier = Modifier,
+    presetIndex: Int = 0
+) {
+    val selected = animeQueryPresets.getOrElse(presetIndex) { animeQueryPresets[0] }
+    var variables by remember(presetIndex) { mutableStateOf(selected.defaultVariables) }
+    var response by remember(presetIndex) { mutableStateOf("Run a query to see the GraphQL response.") }
     var isLoading by remember { mutableStateOf(false) }
     var httpStatus by remember { mutableStateOf<Int?>(null) }
-
-    val selected = animeQueryPresets[selectedIndex]
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("Anime · Mkissa GraphQL", style = MaterialTheme.typography.titleMedium)
-        Text(MKISSA_GRAPHQL_URL, style = MaterialTheme.typography.bodySmall)
-        Text(
-            "Choose an operation. The GraphQL documents are based on operations present in mkissa.zip.",
-            style = MaterialTheme.typography.bodySmall
-        )
-
-        animeQueryPresets.forEachIndexed { index, preset ->
-            if (index == selectedIndex) {
-                Button(onClick = { }) { Text(preset.label) }
-            } else {
-                OutlinedButton(
-                    onClick = {
-                        selectedIndex = index
-                        variables = preset.defaultVariables
-                        response = "Run a query to see the GraphQL response."
-                        httpStatus = null
-                    }
-                ) {
-                    Text(preset.label)
-                }
-            }
-        }
-
         Text(selected.description, style = MaterialTheme.typography.bodySmall)
         Text("Variables (JSON)", style = MaterialTheme.typography.labelLarge)
         OutlinedTextField(
@@ -256,13 +234,15 @@ fun AnimeGraphQlTester(modifier: Modifier = Modifier) {
         }
 
         Text("Response", style = MaterialTheme.typography.titleSmall)
-        Text(
-            response,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(10.dp),
-            style = MaterialTheme.typography.bodySmall
-        )
+        SelectionContainer {
+            Text(
+                response,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
         Spacer(Modifier.height(8.dp))
     }
 }

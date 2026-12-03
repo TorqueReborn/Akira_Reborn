@@ -15,7 +15,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,10 +22,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,10 +52,22 @@ data class ApiEndpoint(
 
 private val registeredApis = listOf(
     ApiEndpoint(
-        id = "anime_graphql",
-        name = "Anime · Mkissa GraphQL",
+        id = "anime_catalog_shows",
+        name = "Anime Catalog · Shows",
         url = "https://api.mkissa.net/api",
-        description = "Explore the anime catalog, fetch work details, and inspect the airing schedule."
+        description = "Anime catalog query. The shows field is anime-specific; pagination uses limit and page."
+    ),
+    ApiEndpoint(
+        id = "anime_details_show",
+        name = "Anime Details · Show",
+        url = "https://api.mkissa.net/api",
+        description = "Fetch an anime by its Mkissa show _id."
+    ),
+    ApiEndpoint(
+        id = "anime_airing_schedule",
+        name = "Airing Schedule",
+        url = "https://api.mkissa.net/api",
+        description = "Anime airing entries for the selected week offset."
     ),
     ApiEndpoint(
         id = "cloudflare_turnstile",
@@ -62,9 +77,10 @@ private val registeredApis = listOf(
     )
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ApiPlaygroundScreen(modifier: Modifier = Modifier) {
-    var activeApiId by remember { mutableStateOf<String?>(null) }
+    var testingApiId by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = modifier
@@ -80,7 +96,6 @@ fun ApiPlaygroundScreen(modifier: Modifier = Modifier) {
         }
 
         items(registeredApis, key = { it.id }) { api ->
-            val isExpanded = activeApiId == api.id
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
@@ -98,24 +113,45 @@ fun ApiPlaygroundScreen(modifier: Modifier = Modifier) {
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = {
-                                activeApiId = if (isExpanded) null else api.id
-                            }
-                        ) {
-                            Text(if (isExpanded) "Hide" else "Test")
-                        }
-                    }
-
-                    if (isExpanded) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        when (api.id) {
-                            "anime_graphql" -> AnimeGraphQlTester()
-                            "cloudflare_turnstile" -> CloudflareTurnstileTester(api.url)
-                        }
+                    Button(
+                        onClick = { testingApiId = api.id }
+                    ) {
+                        Text("Test")
                     }
                 }
+            }
+        }
+    }
+
+    val activeApi = registeredApis.find { it.id == testingApiId }
+    if (activeApi != null) {
+        ModalBottomSheet(
+            onDismissRequest = { testingApiId = null }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = activeApi.name,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = activeApi.url,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                when (activeApi.id) {
+                    "anime_catalog_shows" -> AnimeGraphQlTester(presetIndex = 0)
+                    "anime_details_show" -> AnimeGraphQlTester(presetIndex = 1)
+                    "anime_airing_schedule" -> AnimeGraphQlTester(presetIndex = 2)
+                    "cloudflare_turnstile" -> CloudflareTurnstileTester(activeApi.url)
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
