@@ -49,6 +49,12 @@ data class ApiEndpoint(
 
 private val registeredApis = listOf(
     ApiEndpoint(
+        id = "anime_graphql",
+        name = "Anime · Mkissa GraphQL",
+        url = "https://api.mkissa.net/api",
+        description = "Explore the anime catalog, fetch work details, and inspect the airing schedule."
+    ),
+    ApiEndpoint(
         id = "cloudflare_turnstile",
         name = "Cloudflare Turnstile Verification",
         url = DEFAULT_CAPTCHA_URL,
@@ -107,6 +113,7 @@ fun ApiPlaygroundScreen(modifier: Modifier = Modifier) {
                         if (isExpanded) {
                             Spacer(modifier = Modifier.height(12.dp))
                             when (api.id) {
+                                "anime_graphql" -> AnimeGraphQlTester()
                                 "cloudflare_turnstile" -> CloudflareTurnstileTester(api.url)
                             }
                         }
