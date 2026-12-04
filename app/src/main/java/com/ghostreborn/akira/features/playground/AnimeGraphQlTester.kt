@@ -158,13 +158,56 @@ private val animeQueryPresets = listOf(
   "weekOffset": 0
 }""",
         description = "Anime airing entries for the selected week offset."
-    )
-,
+    ),
     AnimeQueryPreset(
         label = "Anime episode streams · encrypted",
         document = """
             query Episode(
-              \${'(
+              $showId: String!
+              $translationType: VaildTranslationTypeEnumType!
+              $episodeString: String!
+            ) {
+              episode(
+                showId: $showId
+                translationType: $translationType
+                episodeString: $episodeString
+              ) {
+                episodeString
+                uploadDate
+                sourceUrls
+                thumbnail
+                notes
+                episodeInfo {
+                  notes
+                  thumbnails
+                  tbObj {
+                    u
+                    sm
+                    md
+                    ts
+                  }
+                  uploadDates
+                  vidInforssub
+                  vidInforsdub
+                  vidInforsraw
+                  description
+                }
+                versionFix
+              }
+            }
+        """.trimIndent(),
+        defaultVariables = """{
+  "showId": "9NdrgcZjsp7HEJ5oK",
+  "translationType": "sub",
+  "episodeString": "1"
+}""",
+        description = "Fetch and decrypt an episode response. Inspect sourceUrls and subtitle/dub/raw provider records.",
+        contentLane = MkissaCryptoEngine.EPISODE_LANE
+    )
+)
+
+@Composable
+fun AnimeGraphQlTester(
     modifier: Modifier = Modifier,
     presetIndex: Int = 0
 ) {
@@ -265,11 +308,9 @@ private fun executeAnimeGraphQl(
                 executePlainAnimeGraphQl(document, variables)
             }
         } catch (error: Exception) {
-            null to "Request failed: ${error.message ?: error.javaClass.simpleName}"
+            null to ("Request failed: " + (error.message ?: error.javaClass.simpleName))
         }
-        Handler(Looper.getMainLooper()).post {
-            onComplete(result.first, result.second)
-        }
+        Handler(Looper.getMainLooper()).post { onComplete(result.first, result.second) }
     }
 }
 
@@ -289,7 +330,9 @@ private fun executePlainAnimeGraphQl(document: String, variables: JSONObject): P
         val status = connection.responseCode
         val stream = if (status in 200..399) connection.inputStream else connection.errorStream
         val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-        val formatted = try { JSONObject(body).toString(2) } catch (_: Exception) {
+        val formatted = try {
+            JSONObject(body).toString(2)
+        } catch (_: Exception) {
             body.ifBlank { "The server returned an empty response." }
         }
         return status to formatted
