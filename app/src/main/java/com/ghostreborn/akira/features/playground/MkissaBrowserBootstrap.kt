@@ -103,7 +103,7 @@ internal object MkissaBrowserBootstrap {
                     complete(
                         null,
                         "Cloudflare/browser bootstrap navigation did not return partB " +
-                            "(HTTP \${navigationStatus.get()}). $preview"
+                            "(HTTP ${navigationStatus.get()}). $preview"
                     )
                 }
             }
@@ -250,7 +250,7 @@ internal object MkissaBrowserBootstrap {
                     null
                 )
             } catch (error: Exception) {
-                complete(null, "Unable to initialize Chromium bootstrap: \${error.message}")
+                complete(null, "Unable to initialize Chromium bootstrap: ${error.message}")
             }
         }
 

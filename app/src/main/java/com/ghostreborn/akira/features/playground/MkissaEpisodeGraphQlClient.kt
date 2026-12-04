@@ -100,7 +100,7 @@ internal object MkissaEpisodeGraphQlClient {
             signature = signature
         )
         if (browserResponse.status !in 200..299) {
-            throw IOException("Bootstrap HTTP \${browserResponse.status}: \${browserResponse.body.take(1_000)}")
+            throw IOException("Bootstrap HTTP ${browserResponse.status}: ${browserResponse.body.take(1_000)}")
         }
         return try {
             JSONObject(browserResponse.body)
