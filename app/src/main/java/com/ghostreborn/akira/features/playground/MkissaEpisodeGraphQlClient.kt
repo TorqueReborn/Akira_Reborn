@@ -82,7 +82,11 @@ internal object MkissaEpisodeGraphQlClient {
                     return MkissaCryptoEngine.BootstrapMaterial(
                         epoch, switchAt, MkissaCryptoEngine.deriveContentKey(partB)
                     ).also { cachedMaterial = it }
-                } catch (e: Exception) { lastError = e }
+                } catch (e: MkissaCloudflareBlockException) {
+                    throw e
+                } catch (e: Exception) {
+                    lastError = e
+                }
             }
             throw IOException("Unable to obtain Mkissa $lane bootstrap material: ${lastError?.message}", lastError)
         }
@@ -99,6 +103,16 @@ internal object MkissaEpisodeGraphQlClient {
             buildId = MkissaCryptoEngine.BUILD_ID,
             signature = signature
         )
+        if (
+            browserResponse.status == 403 &&
+            browserResponse.body.contains("Sorry, you have been blocked", ignoreCase = true)
+        ) {
+            val rayId = Regex("Cloudflare Ray ID:\\s*([0-9a-fA-F]+)", RegexOption.IGNORE_CASE)
+                .find(browserResponse.body)
+                ?.groupValues
+                ?.getOrNull(1)
+            throw MkissaCloudflareBlockException(rayId)
+        }
         if (browserResponse.status !in 200..299) {
             throw IOException("Bootstrap HTTP ${browserResponse.status}: ${browserResponse.body.take(1_000)}")
         }

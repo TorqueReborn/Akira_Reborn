@@ -25,6 +25,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
+internal class MkissaCloudflareBlockException(val rayId: String?) : IOException(
+    "Cloudflare denied the Mkissa bootstrap request (HTTP 403)." +
+        (rayId?.let { " Ray ID: $it." } ?: "") +
+        " The site owner must inspect this request in Cloudflare Security Events."
+)
+
 /**
  * Runs the Mkissa bootstrap request through Android Chromium.
  * The website performs this request with window.fetch() from its page origin.
@@ -71,6 +77,11 @@ internal object MkissaBrowserBootstrap {
             }
         }
 
+        fun isCloudflareHardBlock(body: String): Boolean {
+            return body.contains("Sorry, you have been blocked", ignoreCase = true) &&
+                body.contains("Cloudflare", ignoreCase = true)
+        }
+
         fun inspectNavigationPage(view: WebView, attempt: Int) {
             if (completed.get()) return
             val script = "(function(){return JSON.stringify({" +
@@ -91,7 +102,7 @@ internal object MkissaBrowserBootstrap {
                 val body = page?.optString("body").orEmpty()
                 val title = page?.optString("title").orEmpty()
 
-                if (bodyContainsPartB(body)) {
+                if (bodyContainsPartB(body) || isCloudflareHardBlock(body)) {
                     complete(HttpResult(navigationStatus.get(), body), null)
                 } else if (attempt < 24) {
                     mainHandler.postDelayed(
@@ -131,6 +142,9 @@ internal object MkissaBrowserBootstrap {
         val bridge = BootstrapBridge(
             onFetchResult = { status, body ->
                 if (status in 200..299 && bodyContainsPartB(body)) {
+                    complete(HttpResult(status, body), null)
+                } else if (status == 403 && isCloudflareHardBlock(body)) {
+                    // A hard WAF block is not an interactive challenge; do not retry via navigation.
                     complete(HttpResult(status, body), null)
                 } else {
                     startNavigationFallback()
