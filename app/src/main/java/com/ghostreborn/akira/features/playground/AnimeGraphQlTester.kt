@@ -35,7 +35,8 @@ private data class AnimeQueryPreset(
     val label: String,
     val document: String,
     val defaultVariables: String,
-    val description: String
+    val description: String,
+    val contentLane: String? = null
 )
 
 private val animeQueryPresets = listOf(
@@ -158,10 +159,12 @@ private val animeQueryPresets = listOf(
 }""",
         description = "Anime airing entries for the selected week offset."
     )
-)
-
-@Composable
-fun AnimeGraphQlTester(
+,
+    AnimeQueryPreset(
+        label = "Anime episode streams · encrypted",
+        document = """
+            query Episode(
+              \${'(
     modifier: Modifier = Modifier,
     presetIndex: Int = 0
 ) {
@@ -203,6 +206,7 @@ fun AnimeGraphQlTester(
                         executeAnimeGraphQl(
                             document = selected.document,
                             variables = parsedVariables,
+                            contentLane = selected.contentLane,
                             onComplete = { status, body ->
                                 httpStatus = status
                                 response = body
@@ -250,46 +254,46 @@ fun AnimeGraphQlTester(
 private fun executeAnimeGraphQl(
     document: String,
     variables: JSONObject,
+    contentLane: String? = null,
     onComplete: (Int?, String) -> Unit
 ) {
     thread(name = "mkissa-anime-graphql") {
-        var connection: HttpURLConnection? = null
         val result = try {
-            connection = (URL(MKISSA_GRAPHQL_URL).openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 15_000
-                readTimeout = 25_000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                setRequestProperty("Accept", "application/json")
+            if (contentLane == MkissaCryptoEngine.EPISODE_LANE) {
+                MkissaEpisodeGraphQlClient.execute(document, variables)
+            } else {
+                executePlainAnimeGraphQl(document, variables)
             }
-
-            val payload = JSONObject()
-                .put("query", document)
-                .put("variables", variables)
-                .toString()
-
-            connection.outputStream.use { stream ->
-                stream.write(payload.toByteArray(Charsets.UTF_8))
-            }
-
-            val status = connection.responseCode
-            val stream = if (status in 200..399) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            val formatted = try {
-                JSONObject(body).toString(2)
-            } catch (_: Exception) {
-                body.ifBlank { "The server returned an empty response." }
-            }
-            status to formatted
         } catch (error: Exception) {
             null to "Request failed: ${error.message ?: error.javaClass.simpleName}"
-        } finally {
-            connection?.disconnect()
         }
-
         Handler(Looper.getMainLooper()).post {
             onComplete(result.first, result.second)
         }
+    }
+}
+
+private fun executePlainAnimeGraphQl(document: String, variables: JSONObject): Pair<Int, String> {
+    var connection: HttpURLConnection? = null
+    try {
+        connection = (URL(MKISSA_GRAPHQL_URL).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15_000
+            readTimeout = 25_000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            setRequestProperty("Accept", "application/json")
+        }
+        val payload = JSONObject().put("query", document).put("variables", variables).toString()
+        connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+        val status = connection.responseCode
+        val stream = if (status in 200..399) connection.inputStream else connection.errorStream
+        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        val formatted = try { JSONObject(body).toString(2) } catch (_: Exception) {
+            body.ifBlank { "The server returned an empty response." }
+        }
+        return status to formatted
+    } finally {
+        connection?.disconnect()
     }
 }

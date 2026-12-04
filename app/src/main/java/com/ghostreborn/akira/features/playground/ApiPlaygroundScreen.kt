@@ -70,6 +70,12 @@ private val registeredApis = listOf(
         description = "Anime airing entries for the selected week offset."
     ),
     ApiEndpoint(
+        id = "anime_episode_streams",
+        name = "Anime Episode Streams",
+        url = "https://api.mkissa.net/api",
+        description = "Fetch an episode and decrypt its provider source records using the Mkissa content-crypto flow."
+    ),
+    ApiEndpoint(
         id = "cloudflare_turnstile",
         name = "Cloudflare Turnstile Verification",
         url = DEFAULT_CAPTCHA_URL,
@@ -148,6 +154,7 @@ fun ApiPlaygroundScreen(modifier: Modifier = Modifier) {
                     "anime_catalog_shows" -> AnimeGraphQlTester(presetIndex = 0)
                     "anime_details_show" -> AnimeGraphQlTester(presetIndex = 1)
                     "anime_airing_schedule" -> AnimeGraphQlTester(presetIndex = 2)
+                    "anime_episode_streams" -> AnimeGraphQlTester(presetIndex = 3)
                     "cloudflare_turnstile" -> CloudflareTurnstileTester(activeApi.url)
                 }
 
