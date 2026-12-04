@@ -1,5 +1,6 @@
 package com.ghostreborn.akira.features.playground
 
+import android.content.Context
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -17,12 +18,12 @@ internal object MkissaEpisodeGraphQlClient {
     @Volatile private var cachedMaterial: MkissaCryptoEngine.BootstrapMaterial? = null
     private val cacheLock = Any()
 
-    fun execute(document: String, variables: JSONObject): Pair<Int, String> {
+    fun execute(context: Context, document: String, variables: JSONObject): Pair<Int, String> {
         require(document.contains(Regex("\\bepisode\\s*\\(", RegexOption.IGNORE_CASE))) {
             "The encrypted Mkissa client currently supports episode queries only"
         }
         val queryHash = MkissaCryptoEngine.queryHash(document)
-        val material = getBootstrapMaterial(LANE)
+        val material = getBootstrapMaterial(context, LANE)
         val body = buildRequestBody(document, variables, queryHash, material)
         val (status, responseBody) = postGraphQl(body)
         val response = try { JSONObject(responseBody) } catch (e: Exception) {
@@ -34,7 +35,7 @@ internal object MkissaEpisodeGraphQlClient {
                 MkissaCryptoEngine.decryptPayload(encrypted, material.key)
             } catch (firstError: Exception) {
                 invalidateCache()
-                val fresh = getBootstrapMaterial(LANE, forceRefresh = true)
+                val fresh = getBootstrapMaterial(context, LANE, forceRefresh = true)
                 try {
                     MkissaCryptoEngine.decryptPayload(encrypted, fresh.key)
                 } catch (retryError: Exception) {
@@ -61,7 +62,7 @@ internal object MkissaEpisodeGraphQlClient {
         return JSONObject().put("query", document).put("variables", variables).put("extensions", extensions).toString()
     }
 
-    private fun getBootstrapMaterial(lane: String, forceRefresh: Boolean = false): MkissaCryptoEngine.BootstrapMaterial {
+    private fun getBootstrapMaterial(context: Context, lane: String, forceRefresh: Boolean = false): MkissaCryptoEngine.BootstrapMaterial {
         val now = System.currentTimeMillis()
         if (!forceRefresh) cachedMaterial?.let { if (it.switchAt == null || now < it.switchAt) return it }
         synchronized(cacheLock) {
@@ -70,7 +71,7 @@ internal object MkissaEpisodeGraphQlClient {
             var lastError: Exception? = null
             for (candidate in MkissaCryptoEngine.epochCandidates(now)) {
                 try {
-                    val json = fetchBootstrap(candidate, lane)
+                    val json = fetchBootstrap(context, candidate, lane)
                     val returnedLane = if (json.has("k") && !json.isNull("k")) json.optString("k") else lane
                     if (returnedLane != lane) throw IOException("Bootstrap lane mismatch: $returnedLane")
                     val epoch = json.optLong("epoch", Long.MIN_VALUE)
@@ -87,27 +88,25 @@ internal object MkissaEpisodeGraphQlClient {
         }
     }
 
-    private fun fetchBootstrap(epoch: Long, lane: String): JSONObject {
+    private fun fetchBootstrap(context: Context, epoch: Long, lane: String): JSONObject {
         val host = URL(PAGE_ORIGIN).host
         val signature = MkissaCryptoEngine.bootstrapSignature(epoch, lane, host, keyGroupForHost(host))
-        val connection = (URL(MkissaCryptoEngine.bootstrapUrl(lane)).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
-            useCaches = false
-            setRequestProperty("Accept", "application/json")
-            setRequestProperty("x-build-id", MkissaCryptoEngine.BUILD_ID)
-            setRequestProperty("x-aa-boot", signature)
-            setRequestProperty("Origin", PAGE_ORIGIN)
-            setRequestProperty("Referer", PAGE_REFERER)
+        val browserResponse = MkissaBrowserBootstrap.fetch(
+            context = context,
+            pageOrigin = PAGE_ORIGIN,
+            referer = PAGE_REFERER,
+            requestUrl = MkissaCryptoEngine.bootstrapUrl(lane),
+            buildId = MkissaCryptoEngine.BUILD_ID,
+            signature = signature
+        )
+        if (browserResponse.status !in 200..299) {
+            throw IOException("Bootstrap HTTP \${browserResponse.status}: \${browserResponse.body.take(1_000)}")
         }
-        try {
-            val status = connection.responseCode
-            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(StandardCharsets.UTF_8)?.use { it.readText() }.orEmpty()
-            if (status !in 200..299) throw IOException("Bootstrap HTTP $status: ${body.take(1000)}")
-            return try { JSONObject(body) } catch (e: Exception) { throw IOException("Invalid bootstrap JSON", e) }
-        } finally { connection.disconnect() }
+        return try {
+            JSONObject(browserResponse.body)
+        } catch (error: Exception) {
+            throw IOException("Browser bootstrap returned invalid JSON", error)
+        }
     }
 
     private fun postGraphQl(body: String): Pair<Int, String> {

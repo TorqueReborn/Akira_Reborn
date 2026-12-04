@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 private const val MKISSA_GRAPHQL_URL = "https://api.mkissa.net/api"
@@ -211,6 +212,7 @@ fun AnimeGraphQlTester(
     modifier: Modifier = Modifier,
     presetIndex: Int = 0
 ) {
+    val context = LocalContext.current
     val selected = animeQueryPresets.getOrElse(presetIndex) { animeQueryPresets[0] }
     var variables by remember(presetIndex) { mutableStateOf(selected.defaultVariables) }
     var response by remember(presetIndex) { mutableStateOf("Run a query to see the GraphQL response.") }
@@ -247,6 +249,7 @@ fun AnimeGraphQlTester(
                         response = "Request in progress…"
                         httpStatus = null
                         executeAnimeGraphQl(
+                            context = context,
                             document = selected.document,
                             variables = parsedVariables,
                             contentLane = selected.contentLane,
@@ -295,6 +298,7 @@ fun AnimeGraphQlTester(
 }
 
 private fun executeAnimeGraphQl(
+    context: android.content.Context,
     document: String,
     variables: JSONObject,
     contentLane: String? = null,
@@ -303,7 +307,7 @@ private fun executeAnimeGraphQl(
     thread(name = "mkissa-anime-graphql") {
         val result = try {
             if (contentLane == MkissaCryptoEngine.EPISODE_LANE) {
-                MkissaEpisodeGraphQlClient.execute(document, variables)
+                MkissaEpisodeGraphQlClient.execute(context, document, variables)
             } else {
                 executePlainAnimeGraphQl(document, variables)
             }
