@@ -1,7 +1,7 @@
 package com.ghostreborn.akira.ui.theme
 
-import android.app.Activity
 import android.os.Build
+import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -9,40 +9,55 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = AkiraPrimaryLight,
+    onPrimary = Color.White,
+    primaryContainer = AkiraPrimaryDark,
+    onPrimaryContainer = Color.White,
+    secondary = AkiraLogoPink,
+    onSecondary = Color.White,
+    background = AkiraDarkBackground,
+    onBackground = AkiraDarkTextPrimary,
+    surface = AkiraDarkSurface,
+    onSurface = AkiraDarkTextPrimary,
+    surfaceVariant = AkiraDarkSurfaceUnfocused,
+    onSurfaceVariant = AkiraDarkTextSecondary,
+    outline = AkiraDarkSurfaceBorder,
+    outlineVariant = AkiraDarkSurfaceBorderFocused,
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+    primary = AkiraPrimary,
     onPrimary = Color.White,
+    primaryContainer = AkiraAccentSubtle,
+    onPrimaryContainer = AkiraPrimaryDark,
+    secondary = AkiraLogoPink,
     onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    background = AkiraBackground,
+    onBackground = AkiraTextPrimary,
+    surface = AkiraSurface,
+    onSurface = AkiraTextPrimary,
+    surfaceVariant = AkiraSurfaceUnfocused,
+    onSurfaceVariant = AkiraTextSecondary,
+    outline = AkiraSurfaceBorder,
+    outlineVariant = AkiraSurfaceBorderFocused,
 )
+
+@ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
+private fun supportsDynamicColor(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 @Composable
 fun AkiraTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
+    dynamicColor: Boolean = false,
+    content: @Composable () -> Unit,
 ) {
+    val context = LocalContext.current
     val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
+        dynamicColor && supportsDynamicColor() -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
 
@@ -53,6 +68,6 @@ fun AkiraTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
-        content = content
+        content = content,
     )
 }
