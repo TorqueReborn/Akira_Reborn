@@ -7,5 +7,8 @@ data class LoginUiState(
     val emailError: String? = null,
     val passwordError: String? = null,
     val isLoading: Boolean = false,
+    val isVerificationDialogVisible: Boolean = false,
+    val turnstileToken: String? = null,
     val errorMessage: String? = null,
+    val responseDialogText: String? = null,
 )

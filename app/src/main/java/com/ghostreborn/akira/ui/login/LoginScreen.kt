@@ -21,19 +21,24 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MailOutline
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,7 +61,10 @@ fun LoginScreen(
     onEmailChanged: (String) -> Unit,
     onPasswordChanged: (String) -> Unit,
     onSubmit: () -> Unit,
+    onVerificationTokenExtracted: (String) -> Unit,
+    onDismissVerificationDialog: () -> Unit,
     modifier: Modifier = Modifier,
+    onDismissResponseDialog: () -> Unit = {},
 ) {
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
@@ -177,6 +185,52 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                 }
             }
+
+            // Cloudflare Turnstile Verification Modal Dialog
+            if (state.isVerificationDialogVisible) {
+                CloudflareVerificationDialog(
+                    onTokenExtracted = onVerificationTokenExtracted,
+                    onDismiss = onDismissVerificationDialog,
+                )
+            }
+
+            // Temporary Response Dialog
+            state.responseDialogText?.let { responseText ->
+                AlertDialog(
+                    onDismissRequest = onDismissResponseDialog,
+                    title = {
+                        Text(
+                            text = "Login Response (Temporary)",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    },
+                    text = {
+                        SelectionContainer {
+                            Column(
+                                modifier = Modifier.verticalScroll(rememberScrollState()),
+                            ) {
+                                Text(
+                                    text = responseText,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = onDismissResponseDialog) {
+                            Text(
+                                text = "OK",
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    },
+                    shape = RoundedCornerShape(20.dp),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                )
+            }
         }
     }
 }
@@ -187,6 +241,7 @@ fun AkiraLoginScreen(
     onLoginSuccess: () -> Unit = {},
 ) {
     var state by remember { mutableStateOf(LoginUiState()) }
+    val coroutineScope = rememberCoroutineScope()
 
     LoginScreen(
         state = state,
@@ -201,6 +256,32 @@ fun AkiraLoginScreen(
                 state = state.copy(passwordError = "Please enter your password.")
                 return@LoginScreen
             }
+            // Trigger Turnstile verification dialog
+            state = state.copy(isVerificationDialogVisible = true)
+        },
+        onVerificationTokenExtracted = { token ->
+            state = state.copy(
+                isVerificationDialogVisible = false,
+                turnstileToken = token,
+                isLoading = true,
+            )
+            coroutineScope.launch {
+                val rawResponse = AuthRepository.authenticate(
+                    usernameOrEmail = state.email,
+                    rawPassword = state.password,
+                    recaptchCode = token,
+                )
+                state = state.copy(
+                    isLoading = false,
+                    responseDialogText = rawResponse,
+                )
+            }
+        },
+        onDismissVerificationDialog = {
+            state = state.copy(isVerificationDialogVisible = false)
+        },
+        onDismissResponseDialog = {
+            state = state.copy(responseDialogText = null)
             onLoginSuccess()
         },
         modifier = modifier,
